@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>我的预约</title>
+<style>
+  :root {
+    --ink: #1b2430;
+    --muted: #6b7785;
+    --line: #e3e8ef;
+    --bg: #f5f7fa;
+    --green: #2f8f5b;
+    --green-bg: #eaf6ef;
+    --gray-bg: #eef0f3;
+    --gray-ink: #7b8593;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif;
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  .page { max-width: 780px; margin: 0 auto; padding: 36px 20px 56px; }
+
+  .nav {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 22px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--line);
+  }
+  .nav a {
+    text-decoration: none;
+    color: var(--muted);
+    font-size: 14px;
+    padding: 6px 14px;
+    border-radius: 8px;
+  }
+  .nav a:hover { background: #eef2f7; color: var(--ink); }
+  .nav a.on { background: var(--ink); color: #fff; }
+
+  .head h1 { margin: 0 0 6px; font-size: 24px; letter-spacing: 1px; }
+  .head .sub { margin: 0 0 24px; color: var(--muted); font-size: 13.5px; }
+
+  .bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    padding: 14px 16px;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+  }
+  .bar input {
+    flex: 1;
+    min-width: 180px;
+    font: inherit;
+    font-size: 14px;
+    padding: 8px 10px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    color: var(--ink);
+  }
+  .bar input:focus { outline: 2px solid #c7d7ea; outline-offset: 1px; }
+  .bar button {
+    font: inherit;
+    font-size: 14px;
+    padding: 8px 22px;
+    border: 1px solid var(--ink);
+    border-radius: 8px;
+    background: var(--ink);
+    color: #fff;
+    cursor: pointer;
+  }
+  .bar button:hover { background: #2a3644; }
+
+  .notice {
+    margin-top: 14px;
+    padding: 11px 14px;
+    border: 1px solid #bfe3cd;
+    background: var(--green-bg);
+    color: #1f6b45;
+    border-radius: 10px;
+    font-size: 14px;
+  }
+  .notice.error {
+    border-color: #f3c9c4;
+    background: #fdeceb;
+    color: #b3261e;
+  }
+
+  .list { margin-top: 18px; display: flex; flex-direction: column; gap: 10px; }
+
+  .row {
+    display: grid;
+    grid-template-columns: 1.1fr 1.4fr 0.9fr 1.2fr;
+    gap: 10px;
+    align-items: center;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 14px 16px;
+  }
+  .row.off {
+    background: #f7f8fa;
+    border-style: dashed;
+    color: var(--gray-ink);
+  }
+  .row.off .seat b { color: var(--gray-ink); }
+
+  .seat b { font-size: 17px; letter-spacing: 1px; display: block; }
+  .seat span { font-size: 12.5px; color: var(--muted); }
+  .row.off .seat span { color: #9aa3b0; }
+
+  .when { font-size: 13.5px; }
+  .when .d { font-variant-numeric: tabular-nums; }
+  .when .s { color: var(--muted); font-size: 12.5px; }
+
+  .pill {
+    display: inline-block;
+    font-size: 12.5px;
+    padding: 3px 12px;
+    border-radius: 999px;
+    background: var(--green-bg);
+    color: var(--green);
+  }
+  .pill.cancelled { background: var(--gray-bg); color: var(--gray-ink); }
+
+  .act { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+  .act button {
+    font: inherit;
+    font-size: 12.5px;
+    padding: 6px 14px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: #fff;
+    color: var(--ink);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .act button:hover { background: #f2f5f9; }
+  .act button.danger { border-color: #e4b7b2; color: #b3261e; }
+  .act button.danger:hover { background: #fdeceb; }
+  .act button.confirm { background: #b3261e; border-color: #b3261e; color: #fff; }
+  .act button.confirm:hover { background: #9c1f18; }
+
+  .hint { margin-top: 22px; color: var(--muted); font-size: 13.5px; }
+</style>
+</head>
+<body>
+<main class="page">
+  <nav class="nav">
+    <a href="/index.html">查座位</a>
+    <a href="/my.html" class="on">我的预约</a>
+  </nav>
+
+  <header class="head">
+    <h1>我的预约</h1>
+    <p class="sub">输入学号查看自己的预约记录，可以取消尚未使用的预约</p>
+  </header>
+
+  <section class="bar">
+    <input type="text" id="studentNo" placeholder="学号" aria-label="学号">
+    <button type="button" id="queryBtn">查看</button>
+  </section>
+
+  <div class="notice" id="notice" hidden></div>
+
+  <section class="list" id="list" aria-live="polite"></section>
+
+  <p class="hint" id="hint">输入学号后点「查看」。</p>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  var inputEl = document.getElementById('studentNo');
+  var queryBtn = document.getElementById('queryBtn');
+  var listEl = document.getElementById('list');
+  var noticeEl = document.getElementById('notice');
+  var hintEl = document.getElementById('hint');
+
+  var currentNo = '';
+  var seq = 0;
+
+  function showNotice(msg, isError) {
+    noticeEl.textContent = msg;
+    noticeEl.className = 'notice' + (isError ? ' error' : '');
+    noticeEl.hidden = false;
+  }
+
+  function hideNotice() {
+    noticeEl.hidden = true;
+    noticeEl.textContent = '';
+  }
+
+  function clearList() {
+    listEl.textContent = '';
+  }
+
+  function parseJson(text) {
+    try { return text ? JSON.parse(text) : null; } catch (e) { return null; }
+  }
+
+  function renderRow(item) {
+    var row = document.createElement('div');
+    row.className = 'row' + (item.status === '已取消' ? ' off' : '');
+    row.setAttribute('data-id', String(item.id));
+
+    var seat = document.createElement('div');
+    seat.className = 'seat';
+    var seatName = document.createElement('b');
+    seatName.textContent = item.seat_id;
+    var seatLoc = document.createElement('span');
+    seatLoc.textContent = item.seat_location || '位置未知';
+    seat.appendChild(seatName);
+    seat.appendChild(seatLoc);
+
+    var when = document.createElement('div');
+    when.className = 'when';
+    var d = document.createElement('div');
+    d.className = 'd';
+    d.textContent = item.reservation_date;
+    var s = document.createElement('div');
+    s.className = 's';
+    s.textContent = item.time_slot;
+    when.appendChild(d);
+    when.appendChild(s);
+
+    var statusCell = document.createElement('div');
+    var pill = document.createElement('span');
+    pill.className = 'pill' + (item.status === '已取消' ? ' cancelled' : '');
+    pill.textContent = item.status;
+    statusCell.appendChild(pill);
+
+    var act = document.createElement('div');
+    act.className = 'act';
+    if (item.status === '有效') {
+      var cancelBtn = document.createElement('button');
+      cancelBtn.type = 'button';
+      cancelBtn.className = 'danger';
+      cancelBtn.textContent = '取消';
+      cancelBtn.addEventListener('click', function () {
+        askConfirm(item, act, cancelBtn);
+      });
+      act.appendChild(cancelBtn);
+    }
+
+    row.appendChild(seat);
+    row.appendChild(when);
+    row.appendChild(statusCell);
+    row.appendChild(act);
+    return row;
+  }
+
+  // 两段式：先问「确定取消？」，确认后才发请求
+  function askConfirm(item, act, cancelBtn) {
+    act.textContent = '';
+
+    var yes = document.createElement('button');
+    yes.type = 'button';
+    yes.className = 'confirm';
+    yes.textContent = '确定取消？';
+
+    var no = document.createElement('button');
+    no.type = 'button';
+    no.className = '';
+    no.textContent = '算了';
+
+    no.addEventListener('click', function () {
+      act.textContent = '';
+      act.appendChild(cancelBtn);
+    });
+
+    yes.addEventListener('click', function () {
+      yes.disabled = true;
+      no.disabled = true;
+      doCancel(item, act, cancelBtn, yes, no);
+    });
+
+    act.appendChild(yes);
+    act.appendChild(no);
+  }
+
+  function doCancel(item, act, cancelBtn, yes, no) {
+    fetch('/api/reservations/' + item.id, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status: '已取消' })
+    })
+      .then(function (res) {
+        return res.text().then(function (text) {
+          return { ok: res.ok, status: res.status, body: parseJson(text) };
+        });
+      })
+      .then(function (r) {
+        if (!r.ok) {
+          var msg = (r.body && r.body.error) ? r.body.error : '取消失败（状态码 ' + r.status + '）';
+          showNotice(msg, true);
+          act.textContent = '';
+          act.appendChild(cancelBtn); // 按钮恢复原样
+          return;
+        }
+
+        var row = act.parentNode;
+        row.classList.add('off');
+        var pill = row.querySelector('.pill');
+        pill.className = 'pill cancelled';
+        pill.textContent = '已取消';
+        act.textContent = ''; // 按钮全部消失
+        showNotice('已取消', false);
+      })
+      .catch(function () {
+        showNotice('网络请求失败，请确认服务已启动（node server.js）', true);
+        act.textContent = '';
+        act.appendChild(cancelBtn);
+      });
+  }
+
+  function renderList(items) {
+    clearList();
+    if (items.length === 0) {
+      hintEl.textContent = '这个学号还没有预约记录';
+      return;
+    }
+    hintEl.textContent = '共 ' + items.length + ' 条记录';
+    items.forEach(function (item) {
+      listEl.appendChild(renderRow(item));
+    });
+  }
+
+  function load() {
+    var no = inputEl.value.trim();
+    if (!no) {
+      showNotice('请填写学号', true);
+      inputEl.focus();
+      return;
+    }
+
+    currentNo = no;
+    hideNotice();
+    var mine = ++seq;
+
+    fetch('/api/reservations?student_no=' + encodeURIComponent(no), { cache: 'no-store' })
+      .then(function (res) {
+        return res.text().then(function (text) {
+          return { ok: res.ok, status: res.status, body: parseJson(text) };
+        });
+      })
+      .then(function (r) {
+        if (mine !== seq) return;
+        if (!r.ok) {
+          var msg = (r.body && r.body.error) ? r.body.error : '查询失败（状态码 ' + r.status + '）';
+          showNotice(msg, true);
+          clearList();
+          hintEl.textContent = '输入学号后点「查看」。';
+          return;
+        }
+        renderList(r.body);
+      })
+      .catch(function () {
+        if (mine !== seq) return;
+        showNotice('网络请求失败，请确认服务已启动（node server.js）', true);
+        clearList();
+        hintEl.textContent = '输入学号后点「查看」。';
+      });
+  }
+
+  queryBtn.addEventListener('click', load);
+  inputEl.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      load();
+    }
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>自习室座位查询</title>
+<style>
+  :root {
+    --ink: #1b2430;
+    --muted: #6b7785;
+    --line: #e3e8ef;
+    --bg: #f5f7fa;
+    --green: #2f8f5b;
+    --green-bg: #eaf6ef;
+    --gray-bg: #eef0f3;
+    --gray-ink: #7b8593;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif;
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  .page {
+    max-width: 780px;
+    margin: 0 auto;
+    padding: 36px 20px 56px;
+  }
+  .nav {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 22px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--line);
+  }
+  .nav a {
+    text-decoration: none;
+    color: var(--muted);
+    font-size: 14px;
+    padding: 6px 14px;
+    border-radius: 8px;
+  }
+  .nav a:hover { background: #eef2f7; color: var(--ink); }
+  .nav a.on { background: var(--ink); color: #fff; }
+
+  .head h1 {
+    margin: 0 0 6px;
+    font-size: 24px;
+    letter-spacing: 1px;
+  }
+  .head .sub {
+    margin: 0 0 24px;
+    color: var(--muted);
+    font-size: 13.5px;
+  }
+  .bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    align-items: center;
+    padding: 14px 16px;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+  }
+  .field { display: flex; align-items: center; gap: 10px; }
+  .field .label { color: var(--muted); font-size: 13.5px; }
+  input[type="date"] {
+    font: inherit;
+    font-size: 14px;
+    color: var(--ink);
+    padding: 7px 10px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: #fff;
+  }
+  input[type="date"]:focus { outline: 2px solid #c7d7ea; outline-offset: 1px; }
+  .seg { display: flex; margin-left: auto; }
+  .seg button {
+    font: inherit;
+    font-size: 14px;
+    padding: 7px 22px;
+    border: 1px solid var(--line);
+    background: #fff;
+    color: var(--ink);
+    cursor: pointer;
+    transition: background .12s, color .12s;
+  }
+  .seg button:first-child { border-radius: 8px 0 0 8px; }
+  .seg button:last-child { border-radius: 0 8px 8px 0; border-left: none; }
+  .seg button:hover { background: #f2f5f9; }
+  .seg button.on {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: #fff;
+  }
+  .seg button.on:hover { background: var(--ink); }
+
+  .error {
+    margin-top: 14px;
+    padding: 11px 14px;
+    border: 1px solid #f3c9c4;
+    background: #fdeceb;
+    color: #b3261e;
+    border-radius: 10px;
+    font-size: 14px;
+  }
+
+  .grid {
+    margin-top: 18px;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 12px;
+  }
+  .card {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 16px 12px 14px;
+    min-height: 122px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .card .sid {
+    font-size: 21px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    font-variant-numeric: tabular-nums;
+  }
+  .card .loc {
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .card .tag {
+    margin-top: 4px;
+    font-size: 12.5px;
+    padding: 3px 12px;
+    border-radius: 999px;
+  }
+  .card .tag.free { color: var(--green); background: var(--green-bg); }
+  .card .tag.taken { color: var(--gray-ink); background: var(--gray-bg); }
+
+  .card.occ {
+    background: repeating-linear-gradient(135deg, #f7f8fa 0 9px, #eff2f6 9px 18px);
+    border-style: dashed;
+    cursor: not-allowed;
+  }
+  .card.occ .sid { color: var(--gray-ink); }
+  .card.occ .loc { color: #9aa3b0; }
+
+  .notice {
+    margin-top: 14px;
+    padding: 11px 14px;
+    border: 1px solid #bfe3cd;
+    background: #eaf6ef;
+    color: #1f6b45;
+    border-radius: 10px;
+    font-size: 14px;
+  }
+  .notice.error {
+    border-color: #f3c9c4;
+    background: #fdeceb;
+    color: #b3261e;
+  }
+
+  .card.clickable { cursor: pointer; transition: box-shadow .15s, transform .15s; }
+  .card.clickable:hover {
+    box-shadow: 0 4px 14px rgba(27, 36, 48, .09);
+    transform: translateY(-1px);
+  }
+  .card.clickable:focus-visible { outline: 2px solid #8fb4dd; outline-offset: 2px; }
+  .card.open { border-color: var(--ink); box-shadow: 0 6px 18px rgba(27, 36, 48, .10); }
+
+  .form {
+    width: 100%;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px dashed var(--line);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    cursor: default;
+  }
+  .sid-input {
+    font: inherit;
+    font-size: 13.5px;
+    width: 100%;
+    padding: 7px 9px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    color: var(--ink);
+  }
+  .sid-input:focus { outline: 2px solid #c7d7ea; outline-offset: 1px; }
+  .form-row { display: flex; gap: 8px; }
+  .btn {
+    font: inherit;
+    font-size: 13px;
+    flex: 1;
+    white-space: nowrap;
+    padding: 7px 10px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: #fff;
+    color: var(--ink);
+    cursor: pointer;
+  }
+  .btn:hover { background: #f2f5f9; }
+  .btn.primary { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .btn.primary:hover { background: #2a3644; }
+  .btn:disabled { opacity: .6; cursor: default; }
+  .form-msg { font-size: 12.5px; color: #b3261e; min-height: 1.2em; line-height: 1.4; word-break: break-all; }
+
+  .hint {
+    grid-column: 1 / -1;
+    margin: 6px 0;
+    color: var(--muted);
+    font-size: 13.5px;
+  }
+  .foot {
+    margin-top: 16px;
+    color: var(--muted);
+    font-size: 12.5px;
+  }
+</style>
+</head>
+<body>
+<main class="page">
+  <nav class="nav">
+    <a href="/index.html" class="on">查座位</a>
+    <a href="/my.html">我的预约</a>
+  </nav>
+
+  <header class="head">
+    <h1>自习室座位</h1>
+    <p class="sub">按日期和时段查看 12 个座位的占用情况</p>
+  </header>
+
+  <section class="bar">
+    <label class="field">
+      <span class="label">日期</span>
+      <input type="date" id="date">
+    </label>
+    <div class="seg">
+      <button type="button" data-slot="上午">上午</button>
+      <button type="button" data-slot="下午">下午</button>
+    </div>
+  </section>
+
+  <div class="error" id="error" hidden></div>
+  <div class="notice" id="notice" hidden></div>
+
+  <section class="grid" id="grid" aria-live="polite"></section>
+
+  <p class="foot" id="foot"></p>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  var dateEl = document.getElementById('date');
+  var gridEl = document.getElementById('grid');
+  var errEl = document.getElementById('error');
+  var noticeEl = document.getElementById('notice');
+  var footEl = document.getElementById('foot');
+  var slotBtns = Array.prototype.slice.call(document.querySelectorAll('[data-slot]'));
+
+  function pad(n) { return String(n).padStart(2, '0'); }
+  function todayStr() {
+    var d = new Date();
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  }
+
+  // 首屏读地址栏参数，非法值也原样交给后端判定，好让错误原因显示出来
+  var params = new URLSearchParams(location.search);
+  var state = {
+    date: params.get('date') || todayStr(),
+    slot: params.get('slot') || '上午',
+    openSeat: null
+  };
+
+  dateEl.value = state.date;
+
+  function syncButtons() {
+    slotBtns.forEach(function (btn) {
+      btn.classList.toggle('on', btn.dataset.slot === state.slot);
+    });
+  }
+
+  function syncUrl() {
+    history.replaceState(null, '',
+      location.pathname + '?date=' + encodeURIComponent(state.date) +
+      '&slot=' + encodeURIComponent(state.slot));
+  }
+
+  function hideError() {
+    errEl.hidden = true;
+    errEl.textContent = '';
+  }
+
+  function showError(msg) {
+    errEl.textContent = msg;
+    errEl.hidden = false;
+  }
+
+  function showNotice(msg, isError) {
+    noticeEl.textContent = msg;
+    noticeEl.className = 'notice' + (isError ? ' error' : '');
+    noticeEl.hidden = false;
+  }
+
+  function hideNotice() {
+    noticeEl.hidden = true;
+    noticeEl.textContent = '';
+  }
+
+  function clearCards(text) {
+    gridEl.textContent = '';
+    var p = document.createElement('p');
+    p.className = 'hint';
+    p.textContent = text;
+    gridEl.appendChild(p);
+  }
+
+  var lastSeats = [];
+
+  function renderCards(seats) {
+    lastSeats = seats;
+    gridEl.textContent = '';
+
+    seats.forEach(function (s) {
+      var card = document.createElement('div');
+      card.className = 'card' + (s.occupied ? ' occ' : ' clickable');
+      card.setAttribute('data-seat', s.seat_id);
+
+      var sid = document.createElement('div');
+      sid.className = 'sid';
+      sid.textContent = s.seat_id;
+
+      var loc = document.createElement('div');
+      loc.className = 'loc';
+      loc.textContent = s.location;
+
+      var tag = document.createElement('div');
+      tag.className = 'tag ' + (s.occupied ? 'taken' : 'free');
+      tag.textContent = s.occupied ? '已预约' : '可预约';
+
+      card.appendChild(sid);
+      card.appendChild(loc);
+      card.appendChild(tag);
+
+      // 已预约的卡片压根不绑事件：点了什么都不会发生
+      if (!s.occupied) {
+        card.setAttribute('role', 'button');
+        card.setAttribute('tabindex', '0');
+        card.addEventListener('click', function () {
+          openForm(s.seat_id);
+        });
+        card.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            openForm(s.seat_id);
+          }
+        });
+      } else {
+        card.setAttribute('aria-disabled', 'true');
+      }
+
+      gridEl.appendChild(card);
+    });
+
+    if (state.openSeat) {
+      attachForm(state.openSeat);
+    }
+  }
+
+  function openForm(seatId) {
+    if (state.openSeat === seatId) return;
+    state.openSeat = seatId; // 同一时刻只留一个，重建时旧的自动收起
+    hideNotice();
+    renderCards(lastSeats);
+
+    var input = gridEl.querySelector('[data-seat="' + seatId + '"] .sid-input');
+    if (input) input.focus();
+  }
+
+  function attachForm(seatId) {
+    var card = gridEl.querySelector('[data-seat="' + seatId + '"]');
+    if (!card) return;
+    card.classList.add('open');
+
+    var form = document.createElement('div');
+    form.className = 'form';
+
+    var input = document.createElement('input');
+    input.type = 'text';
+    input.className = 'sid-input';
+    input.placeholder = '学号，如 202602050121';
+    input.setAttribute('aria-label', '学号');
+
+    var msg = document.createElement('div');
+    msg.className = 'form-msg';
+
+    var row = document.createElement('div');
+    row.className = 'form-row';
+
+    var okBtn = document.createElement('button');
+    okBtn.type = 'button';
+    okBtn.className = 'btn primary';
+    okBtn.textContent = '确认预约';
+
+    var cancelBtn = document.createElement('button');
+    cancelBtn.type = 'button';
+    cancelBtn.className = 'btn';
+    cancelBtn.textContent = '取消';
+
+    cancelBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      state.openSeat = null;
+      renderCards(lastSeats);
+    });
+
+    okBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      submitReservation(seatId, input, msg, okBtn);
+    });
+
+    input.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        submitReservation(seatId, input, msg, okBtn);
+      }
+    });
+
+    row.appendChild(okBtn);
+    row.appendChild(cancelBtn);
+    form.appendChild(input);
+    form.appendChild(row);
+    form.appendChild(msg);
+    // 表单内的点击不要冒泡到卡片，否则会被当成“再点一次卡片”而重建
+    form.addEventListener('click', function (e) { e.stopPropagation(); });
+
+    card.appendChild(form);
+  }
+
+  function submitReservation(seatId, input, msg, okBtn) {
+    var studentNo = input.value.trim();
+    if (!studentNo) {
+      msg.textContent = '请填写学号';
+      input.focus();
+      return;
+    }
+
+    msg.textContent = '';
+    okBtn.disabled = true;
+
+    fetch('/api/reservations', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        student_no: studentNo,
+        seat_id: seatId,
+        reservation_date: state.date,
+        time_slot: state.slot
+      })
+    })
+      .then(function (res) {
+        return res.text().then(function (text) {
+          var body = null;
+          try { body = text ? JSON.parse(text) : null; } catch (e) { body = null; }
+          return { ok: res.ok, status: res.status, body: body };
+        });
+      })
+      .then(function (r) {
+        okBtn.disabled = false;
+
+        if (r.ok) {
+          state.openSeat = null;
+          showNotice('预约成功：' + seatId + '　' + state.date + ' ' + state.slot);
+          load();
+          return;
+        }
+
+        // 失败原样显示后端文案，学号留在框里，卡片保持可预约
+        var text = (r.body && r.body.error) ? r.body.error : '提交失败（状态码 ' + r.status + '）';
+        msg.textContent = text;
+        input.focus();
+      })
+      .catch(function () {
+        okBtn.disabled = false;
+        msg.textContent = '网络请求失败，请确认服务已启动（node server.js）';
+      });
+  }
+
+  var seq = 0;
+
+  function load() {
+    var mine = ++seq;
+    state.openSeat = null; // 换日期/换时段后表单自动收起
+    syncUrl();
+
+    var qs = '?date=' + encodeURIComponent(state.date) + '&slot=' + encodeURIComponent(state.slot);
+    fetch('/api/seats' + qs, { cache: 'no-store' })
+      .then(function (res) {
+        return res.text().then(function (text) {
+          var body = null;
+          try { body = text ? JSON.parse(text) : null; } catch (e) { body = null; }
+          return { res: res, body: body };
+        });
+      })
+      .then(function (r) {
+        if (mine !== seq) return;
+        if (!r.res.ok) {
+          var msg = (r.body && r.body.error) ? r.body.error : '请求失败（状态码 ' + r.res.status + '）';
+          showError(msg);
+          clearCards('参数有误，改好日期或时段后会重新加载');
+          footEl.textContent = '';
+          return;
+        }
+        hideError();
+        renderCards(r.body.seats);
+        footEl.textContent = r.body.date + ' · ' + r.body.slot + ' · 共 ' + r.body.seats.length + ' 个座位';
+      })
+      .catch(function () {
+        if (mine !== seq) return;
+        showError('网络请求失败，请确认服务已启动（node server.js）');
+        clearCards('暂时取不到座位数据');
+        footEl.textContent = '';
+      });
+  }
+
+  dateEl.addEventListener('change', function () {
+    if (!dateEl.value) return;
+    state.date = dateEl.value;
+    hideNotice();
+    load();
+  });
+
+  slotBtns.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      if (state.slot === btn.dataset.slot) return;
+      state.slot = btn.dataset.slot;
+      syncButtons();
+      hideNotice();
+      load();
+    });
+  });
+
+  syncButtons();
+  load();
+})();
+</script>
+</body>
+</html>
