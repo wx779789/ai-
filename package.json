@@ -1,0 +1,10 @@
+{
+  "name": "studio-booking",
+  "version": "1.0.0",
+  "private": true,
+  "description": "自习室预约系统：Node 内置 http + node:sqlite，零第三方依赖",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  }
+}

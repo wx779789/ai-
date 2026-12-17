@@ -8,7 +8,7 @@ const { DatabaseSync } = require('node:sqlite');
 const ROOT = __dirname;
 const DATA_DIR = path.join(ROOT, 'data');
 const DB_PATH = path.join(DATA_DIR, 'booking.db');
-const PORT = 3000;
+const PORT = Number(process.env.PORT) || 3000;
 
 // ---------- 数据库：建表 + 灌初始座位 ----------
 
@@ -421,8 +421,8 @@ const server = http.createServer(function (req, res) {
   });
 });
 
-server.listen(PORT, function () {
-  console.log('[http] listening on http://127.0.0.1:' + PORT);
+server.listen(PORT, '0.0.0.0', function () {
+  console.log('[http] listening on http://0.0.0.0:' + PORT);
 });
 
 function shutdown() {
